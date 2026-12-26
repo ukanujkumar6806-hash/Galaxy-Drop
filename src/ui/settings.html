@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'">
+<title>Swoop settings</title>
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<main>
+  <section>
+    <h2>AI</h2>
+    <div class="line"><label for="provider">Provider</label>
+      <select id="provider">
+        <option value="anthropic">Claude (Anthropic)</option>
+        <option value="openai">GPT (OpenAI)</option>
+        <option value="google">Gemini (Google)</option>
+        <option value="openrouter">OpenRouter (many models)</option>
+        <option value="local">On this PC (Ollama, LM Studio)</option>
+      </select></div>
+    <div class="line" id="key-line"><label for="key">API key</label>
+      <div class="stack">
+        <div class="join"><input id="key" type="password" autocomplete="off" spellcheck="false"><button id="save-key">Save</button></div>
+        <small id="key-note"></small>
+      </div></div>
+    <div class="line" id="url-line"><label for="url">Server address</label>
+      <div class="stack"><input id="url" spellcheck="false"><small>Pick a model that can see images and use tools, such as Qwen 3 VL. <a data-link="https://ollama.com/download">Get Ollama</a></small></div></div>
+    <div class="line"><label for="model">Model</label>
+      <div class="stack"><select id="model"></select><small id="model-note" role="status"></small></div></div>
+    <div class="line"><label for="speed">Thinking</label>
+      <select id="speed"><option value="fast">Quick (best for most things)</option><option value="careful">Careful (slower, for tricky tasks)</option></select></div>
+  </section>
+  <section>
+    <h2>Voice</h2>
+    <div class="line"><span>Speech</span>
+      <div class="stack"><div><button id="download">Download voice (250 MB)</button><progress id="progress" max="1" hidden></progress></div>
+      <small id="voice-note" role="status"></small></div></div>
+    <div class="line"><label for="microphone">Microphone</label><select id="microphone"></select></div>
+  </section>
+  <section>
+    <h2>Control</h2>
+    <div class="line"><label for="ask">Ask me before</label>
+      <select id="ask"><option value="risky">Sending, buying, deleting, installing</option><option value="every">Every single action</option></select></div>
+    <div class="line"><label for="shortcut">Shortcut</label>
+      <div class="stack"><button id="shortcut" class="keys"></button><small id="shortcut-note" role="status">Shows Swoop and turns the microphone on. While Swoop works, it stops it.</small></div></div>
+    <label class="check"><input type="checkbox" id="startWithWindows"> Start with Windows</label>
+    <label class="check"><input type="checkbox" id="visibleInRecordings"> Show Swoop in screenshots and recordings</label>
+  </section>
+  <footer>
+    <p>While Swoop works on a request, it sends pictures of your screen to the AI you chose above. It sends nothing at other times. Your voice is turned into text on this PC and the sound is never sent or saved.</p>
+    <p id="version"></p>
+  </footer>
+</main>
+<script src="settings.js"></script>
+</body>
+</html>

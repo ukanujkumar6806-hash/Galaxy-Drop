@@ -1,0 +1,17 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+body { font: 600 15px/1.35 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; }
+#shapes { position: absolute; inset: 0; width: 100%; height: 100%; }
+#shapes path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 0.45s ease-out forwards; }
+#shapes .under { stroke: #fff; stroke-width: 8; }
+#shapes .over { stroke: #ff6a3d; stroke-width: 4; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.label {
+  position: absolute; max-width: 300px; padding: 6px 11px; border-radius: 9px;
+  background: #15171c; color: #fff; border: 1.5px solid #fff; overflow-wrap: anywhere;
+}
+#pointer { position: absolute; left: -3px; top: -2.5px; width: 28px; height: 32px; transition: transform 0.12s cubic-bezier(0.3, 0, 0.2, 1); will-change: transform; }
+#pointer path { fill: #ff6a3d; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; }
+.ring { position: absolute; width: 44px; height: 44px; margin: -22px; border-radius: 50%; border: 3px solid #ff6a3d; animation: ring 0.45s ease-out forwards; }
+@keyframes ring { from { transform: scale(0.25); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #shapes path { animation-duration: 1ms; } #pointer { transition: none; } }

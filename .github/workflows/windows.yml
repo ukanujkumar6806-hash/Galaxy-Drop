@@ -1,0 +1,38 @@
+# Tests on a real Windows machine and builds the installer.
+name: Windows
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: rustup target add x86_64-pc-windows-gnu
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run helper
+      - run: cargo test --release --manifest-path helper/Cargo.toml --target x86_64-pc-windows-gnu
+      - name: Drive real programs with the helper
+        run: node test/helper.live.mjs
+      - name: Drive the whole app
+        run: |
+          npm install --no-save playwright
+          node scripts/build.mjs --dev
+          node test/app.live.mjs
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1', SHOTS: shots }
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with: { name: Swoop-Setup, path: release/Swoop-Setup-*.exe }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots, path: shots, if-no-files-found: ignore }

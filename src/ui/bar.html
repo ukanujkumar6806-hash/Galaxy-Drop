@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'">
+<title>Swoop</title>
+<link rel="stylesheet" href="bar.css">
+</head>
+<body data-phase="idle">
+<main id="bar">
+  <section id="panel" hidden>
+    <p id="task" hidden></p>
+    <p id="text" role="status" aria-live="polite"></p>
+    <div id="choices" hidden>
+      <button id="no" class="quiet"></button>
+      <button id="yes" class="main"></button>
+    </div>
+  </section>
+  <form id="row">
+    <span id="grip" title="Drag to move">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path class="trail" d="M4 9c1 9 7 14 15 14"/><path class="tip" d="M17 14l11 9-11 5 2-6z"/></svg>
+    </span>
+    <div id="field">
+      <textarea id="input" rows="1" spellcheck="false" aria-label="Your request" maxlength="8000"></textarea>
+      <span id="heard" aria-hidden="true"></span>
+    </div>
+    <button type="button" id="mic" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+    </button>
+    <button type="button" id="settings" aria-label="Settings" title="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>
+    </button>
+    <button type="button" id="stop" title="Stop (press Esc twice, or say stop)">Stop</button>
+  </form>
+</main>
+<script src="bar.js"></script>
+</body>
+</html>

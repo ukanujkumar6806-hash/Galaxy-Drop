@@ -1,0 +1,37 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#fff, #1a1c21);
+  --text: light-dark(#15171c, #f1f2f4);
+  --dim: light-dark(#5b616d, #a2a8b4);
+  --line: light-dark(#dfe2e7, #33373f);
+  --field: light-dark(#f4f5f7, #25282f);
+  --coral: #ff6a3d;
+  --link: light-dark(#b23a12, #ff9775);
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--page); color: var(--text); font: 14px/1.5 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; }
+main { max-width: 600px; margin: 0 auto; padding: 24px 28px 28px; }
+h2 { font-size: 17px; font-weight: 600; margin-bottom: 12px; }
+section { padding-bottom: 22px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+.line { display: grid; grid-template-columns: 130px 1fr; gap: 14px; align-items: start; margin-bottom: 14px; }
+.line > label, .line > span { padding-top: 6px; }
+.stack { display: grid; gap: 5px; min-width: 0; }
+.join { display: flex; gap: 8px; }
+input:not([type='checkbox']), select, button {
+  font: inherit; color: inherit; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--field); width: 100%; min-width: 0;
+}
+button { width: auto; padding: 0 16px; font-weight: 600; cursor: pointer; }
+button:hover { border-color: var(--dim); }
+button:disabled { opacity: 0.55; cursor: default; }
+button.keys { width: 100%; text-align: left; font-weight: 400; }
+button.keys.recording { border-color: var(--coral); }
+:focus-visible { outline: 2px solid var(--coral); outline-offset: 1px; }
+small { color: var(--dim); font-size: 12.5px; }
+small.bad { color: light-dark(#b3261e, #ffb4a0); }
+progress { width: 100%; height: 8px; accent-color: var(--coral); margin-top: 10px; }
+a { color: var(--link); text-decoration: underline; cursor: pointer; }
+.check { display: flex; align-items: center; gap: 9px; margin: 0 0 9px 144px; }
+.check input { width: 17px; height: 17px; accent-color: var(--coral); }
+footer { color: var(--dim); font-size: 12.5px; display: grid; gap: 8px; }
+@media (max-width: 520px) { .line { grid-template-columns: 1fr; gap: 4px; } .check { margin-left: 0; } }

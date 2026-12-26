@@ -1,0 +1,93 @@
+{
+  "name": "swoop",
+  "productName": "Swoop",
+  "version": "0.1.0",
+  "description": "Open-source desktop agent for Windows. Say or type what you want and watch it happen.",
+  "license": "MIT",
+  "author": "Swoop contributors",
+  "type": "module",
+  "main": "dist/main.cjs",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "sherpa-onnx-node": "^2.0.4"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "openai": "^7.82.1",
+    "typescript": "^7.1.2"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "tsc -p .",
+    "test": "node --test test/*.test.ts",
+    "helper": "cargo build --release --manifest-path helper/Cargo.toml --target x86_64-pc-windows-gnu",
+    "start": "node scripts/build.mjs --dev && electron .",
+    "dist": "node scripts/build.mjs && electron-builder --win"
+  },
+  "build": {
+    "appId": "app.swoop.desktop",
+    "productName": "Swoop",
+    "electronLanguages": [
+      "en-US"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "package.json",
+      "!node_modules/**/*.{md,d.ts,map}",
+      "!node_modules/sherpa-onnx-{linux,darwin}*/**"
+    ],
+    "asarUnpack": [
+      "node_modules/sherpa-onnx*/**"
+    ],
+    "extraResources": [
+      {
+        "from": "resources",
+        "to": ".",
+        "filter": [
+          "*.onnx",
+          "icon.*"
+        ]
+      },
+      {
+        "from": "helper/target/x86_64-pc-windows-gnu/release/swoop-helper.exe",
+        "to": "swoop-helper.exe"
+      },
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.txt"
+      },
+      {
+        "from": "THIRD-PARTY.md",
+        "to": "THIRD-PARTY.md"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.ico",
+      "artifactName": "Swoop-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true
+    },
+    "publish": null
+  }
+}
