@@ -5,6 +5,10 @@
   "description": "Open-source desktop agent for Windows. Say or type what you want and watch it happen.",
   "license": "MIT",
   "author": "Swoop contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ukanujkumar6806-hash/Galaxy-Drop.git"
+  },
   "type": "module",
   "main": "dist/main.cjs",
   "engines": {

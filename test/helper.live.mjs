@@ -63,7 +63,7 @@ setTimeout(() => {
   console.log('FAIL took too long');
   child.kill();
   process.exit(1);
-}, 55_000).unref();
+}, 90_000).unref();
 
 await until(() => events.some((e) => e.event === 'ready'), 20_000);
 await call('hello');
@@ -94,6 +94,24 @@ await check('reads the controls', async () => {
   assert.ok(Array.isArray(e.items));
 });
 
+if (process.platform === 'win32') {
+  await check('opens a menu by pressing it by name, and reads what is in it', async () => {
+    const e = await call('elements');
+    const file = e.items.find((i) => i.type === 'menu item' && i.name === 'File');
+    assert.ok(file, 'no File menu in the list');
+    const pressed = await call('press', { n: file.n, snapshot: e.snapshot });
+    const open = await until(async () => {
+      const now = await call('elements');
+      return now.items.some((i) => i.type === 'menu item' && /^Save/.test(i.name)) && now;
+    }, 5000);
+    const save = open.items.find((i) => /^Save/.test(i.name));
+    console.log(`  pressed: ${pressed.how}. In the menu: ${open.items.filter((i) => i.type === 'menu item').map((i) => i.name).join(' | ')}`);
+    const { chain } = await call('element_at', { x: Math.round(save.x + save.w / 2), y: Math.round(save.y + save.h / 2) });
+    assert.ok(chain.some((c) => c.name === save.name), `under the point: ${JSON.stringify(chain)}`);
+    await call('key', { combo: 'esc', times: 2 });
+  });
+}
+
 await check('types text that lands in the window', async () => {
   const before = await shot(screen);
   await timed('type 44 characters', call('type', { text: 'Milk, eggs, bread. ₹250 naïve\nSecond line 😀' }));
@@ -106,10 +124,11 @@ await check('selects all and copies what it typed', async () => {
   await call('key', { combo: 'ctrl+a' });
   const s = await call('selection');
   console.log('  selection: ' + JSON.stringify(s));
+  if (process.platform === 'win32') assert.equal(s.text.replace(/\r/g, ''), 'Milk, eggs, bread. ₹250 naïve\nSecond line 😀');
 });
 
 await check('moves the pointer to the exact pixel', async () => {
-  for (const [x, y] of [[0, 0], [333, 777], [screen.w - 1, screen.h - 1], [961, 541]]) {
+  for (const [x, y] of [[0, 0], [333, 555], [screen.w - 1, screen.h - 1], [Math.floor(screen.w / 2) + 1, Math.floor(screen.h / 2) + 1]]) {
     await call('move', { x: screen.x + x, y: screen.y + y });
     const at = await call('cursor');
     assert.deepEqual([at.x, at.y], [screen.x + x, screen.y + y]);
@@ -177,9 +196,44 @@ await check('switches between windows', async () => {
   await call('activate', { hwnd: pad.hwnd });
   assert.equal((await call('target')).hwnd, pad.hwnd);
 });
+if (process.platform === 'win32') {
+  const form = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'test/form.ps1'], { stdio: 'ignore' });
+  const read = async () => {
+    const e = await call('elements');
+    return { ...e, named: (name) => e.items.find((i) => i.name === name) };
+  };
+  await check('reads and presses the controls of a form', async () => {
+    const window = await until(async () => (await call('windows')).find((w) => w.title === 'Swoop test form'), 15_000);
+    await call('activate', { hwnd: window.hwnd });
+    const e = await read();
+    console.log('  ' + e.items.map((i) => `${i.type}:${i.name}${i.password ? ':hidden' : ''}`).join(' | '));
+    assert.equal(e.named('Email').value, 'sam@example.com');
+    assert.equal(e.named('Remember me').on, false);
+    assert.equal(e.named('Not yet').disabled, true);
+    await assert.rejects(call('press', { n: e.named('Not yet').n, snapshot: e.snapshot }), /greyed out/);
+    await call('press', { n: e.named('Remember me').n, snapshot: e.snapshot });
+    await until(async () => (await read()).named('Remember me').on === true, 3000);
+    const again = await read();
+    await call('press', { n: again.named('Send').n, snapshot: again.snapshot });
+    await until(async () => (await call('target')).title === 'Swoop test form: sent', 3000);
+  });
+  await check('recognises a password field and never reads it', async () => {
+    const e = await read();
+    const field = e.named('Password');
+    assert.equal(field.password, true);
+    assert.ok(!JSON.stringify(e.items).includes('secret-words'));
+    await call('click', { x: Math.round(field.x + field.w / 2), y: Math.round(field.y + field.h / 2) });
+    await call('key', { combo: 'ctrl+a' });
+    const focused = await call('selection');
+    assert.equal(focused.password, true);
+    assert.equal(focused.text, '');
+  });
+  form.kill();
+}
 await check('lists apps without failing', async () => {
   const apps = await timed('apps', call('apps'));
   console.log(`  ${apps.length} apps`);
+  if (process.platform === 'win32') assert.ok(apps.length > 10);
 });
 
 console.log(failures ? `${failures} failed` : 'all passed');

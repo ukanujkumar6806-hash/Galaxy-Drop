@@ -4,7 +4,7 @@
 // SHOTS=folder also saves pictures of each step.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -70,7 +70,20 @@ for (const [n, p] of [['bar', bar], ['overlay', overlay]]) {
   p.on('console', (m) => m.type() === 'error' && problems.push(`${n}: ${m.text()}`));
 }
 const snap = async (name) => {
-  if (shots) try { execFileSync('import', ['-window', 'root', join(shots, `${name}.png`)]); } catch {}
+  if (!shots) return;
+  const file = resolve(shots, `${name}.png`);
+  try {
+    if (process.platform !== 'win32') return void execFileSync('import', ['-window', 'root', file]);
+    // Swoop hides itself from pictures of the screen, so let it be seen for a moment.
+    const visible = (on) => bar.evaluate((v) => window.swoop.ask('settings:set', { visibleInRecordings: v }), on);
+    await visible(true);
+    await sleep(300);
+    execFileSync('powershell', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0,0,0,0,$m.Size); $m.Save('${file}')`]);
+    await visible(false);
+    await sleep(200);
+  } catch (e) {
+    console.log(`  no picture of ${name}: ${e.message.slice(0, 200)}`);
+  }
 };
 const text = () => bar.locator('#text').textContent();
 const phase = () => bar.evaluate(() => document.body.dataset.phase);
@@ -115,6 +128,20 @@ await only('opens Notepad, types, and reports back', async () => {
   const image = seen[1].body.messages.at(-1).content.find((p) => p.type === 'image_url');
   if (shots) writeFileSync(join(shots, 'what-the-ai-sees.jpg'), Buffer.from(image.image_url.url.split(',')[1], 'base64'));
   afterTyping = image.image_url.url;
+  if (process.platform === 'win32') {
+    // Windows must leave Swoop's own bar out of what the AI sees.
+    const covered = await app.evaluate(({ BrowserWindow, nativeImage, screen }, url) => {
+      const picture = nativeImage.createFromDataURL(url);
+      const k = picture.getSize().width / screen.getPrimaryDisplay().size.width;
+      const r = BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Swoop').getBounds();
+      const part = picture.crop({ x: Math.round(r.x * k), y: Math.round(r.y * k), width: Math.round(r.width * k), height: Math.round(r.height * k) }).toBitmap();
+      let ink = 0;
+      for (let i = 0; i < part.length; i += 4) if (Math.abs(part[i] - 0x1c) < 6 && Math.abs(part[i + 1] - 0x17) < 6 && Math.abs(part[i + 2] - 0x15) < 6) ink++;
+      return ink / (part.length / 4);
+    }, afterTyping);
+    console.log(`  bar in the AI's picture: ${(covered * 100).toFixed(1)}%`);
+    assert.ok(covered < 0.2, 'the AI can see the bar');
+  }
   await snap('2-done');
 });
 await only('draws on the screen', async () => {
@@ -223,6 +250,13 @@ await only('settings open and load', async () => {
   assert.equal(await settings.locator('#model').inputValue(), 'claude-opus-5-6');
   if (shots) await settings.screenshot({ path: join(shots, '8-settings-claude.png'), fullPage: true });
 });
+if (process.platform === 'win32') {
+  await only('locks a saved key with the Windows account', async () => {
+    const view = await bar.evaluate(() => window.swoop.ask('key:set', { provider: 'openai', key: 'pretend-key-123' }));
+    assert.equal(view.hasKey.openai, true);
+    assert.ok(!readFileSync(join(data, 'keys.json'), 'utf8').includes('pretend-key-123'));
+  });
+}
 await check('no errors in any window', async () => assert.deepEqual(problems, []));
 // Programs it opened can hold its output open, so do not wait for ever.
 const gone = new Promise((r) => app.process().once('exit', () => r(true)));

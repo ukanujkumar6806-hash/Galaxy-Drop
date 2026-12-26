@@ -3,18 +3,22 @@ name: Windows
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 30
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: rustup target add x86_64-pc-windows-gnu
       - run: npm ci
@@ -22,17 +26,36 @@ jobs:
       - run: npm test
       - run: npm run helper
       - run: cargo test --release --manifest-path helper/Cargo.toml --target x86_64-pc-windows-gnu
-      - name: Drive real programs with the helper
-        run: node test/helper.live.mjs
-      - name: Drive the whole app
-        run: |
-          npm install --no-save playwright
-          node scripts/build.mjs --dev
-          node test/app.live.mjs
-        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1', SHOTS: shots }
       - run: npm run dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: Swoop-Setup, path: release/Swoop-Setup-*.exe }
-      - uses: actions/upload-artifact@v4
+
+      # Each part runs even if the one before it failed, to show everything at once.
+      - name: Drive real programs with the helper
+        id: helper
         if: always()
-        with: { name: screenshots, path: shots, if-no-files-found: ignore }
+        run: node test/helper.live.mjs
+      - name: Install Swoop with its own installer
+        if: always()
+        run: |
+          Stop-Process -Name notepad, winver -ErrorAction SilentlyContinue
+          npm install --no-save playwright
+          Start-Process (Get-Item release/Swoop-Setup-*.exe) -ArgumentList '/S' -Wait
+          Get-Item "$env:LOCALAPPDATA\Programs\swoop\Swoop.exe"
+      - name: Drive the installed app
+        if: always()
+        run: |
+          $env:SWOOP_EXE = "$env:LOCALAPPDATA\Programs\swoop\Swoop.exe"
+          node test/app.live.mjs
+        env: { SHOTS: shots }
+      - name: Talk to the installed app
+        if: always()
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File test/speech.ps1 -Path "$env:RUNNER_TEMP\mic.wav"
+          $env:MIC_WAV = "$env:RUNNER_TEMP\mic.wav"
+          $env:SWOOP_EXE = "$env:LOCALAPPDATA\Programs\swoop\Swoop.exe"
+          node test/app.live.mjs
+        env: { SHOTS: shots-voice, VOICE: '1', ONLY_VOICE: '1' }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: screenshots, path: 'shots*', if-no-files-found: ignore }
