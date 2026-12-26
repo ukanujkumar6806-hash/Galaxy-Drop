@@ -81,10 +81,31 @@ const snap = async (name) => {
     execFileSync('powershell', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0,0,0,0,$m.Size); $m.Save('${file}')`]);
     await visible(false);
     await sleep(200);
+    return file;
   } catch (e) {
     console.log(`  no picture of ${name}: ${e.message.slice(0, 200)}`);
   }
 };
+/** What a person sees: how much of the bar's place is bar, and how much is drawn elsewhere. */
+const visibleParts = (file) =>
+  app.evaluate(({ BrowserWindow, nativeImage, screen }, path) => {
+    const picture = nativeImage.createFromPath(path);
+    const { width } = picture.getSize();
+    const k = width / screen.getPrimaryDisplay().size.width;
+    const r = BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Swoop').getBounds();
+    const p = picture.toBitmap();
+    const like = (i, red, green, blue) => Math.abs(p[i] - blue) < 10 && Math.abs(p[i + 1] - green) < 10 && Math.abs(p[i + 2] - red) < 10;
+    let [ink, inside, coral] = [0, 0, 0];
+    for (let i = 0; i < p.length; i += 4) {
+      const x = ((i / 4) % width) / k;
+      const y = Math.floor(i / 4 / width) / k;
+      if (x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height) {
+        inside++;
+        if (like(i, 0x15, 0x17, 0x1c)) ink++;
+      } else if (like(i, 0xff, 0x6a, 0x3d)) coral++;
+    }
+    return { bar: ink / inside, drawn: coral };
+  }, file);
 const text = () => bar.locator('#text').textContent();
 const phase = () => bar.evaluate(() => document.body.dataset.phase);
 const until = async (what, fn, ms = 15_000) => {
@@ -161,7 +182,13 @@ await only('draws on the screen', async () => {
   assert.equal(await overlay.locator('#shapes .over').count(), 2);
   assert.equal(await overlay.locator('.label').count(), 2);
   await sleep(700);
-  await snap('3-drawing');
+  const file = await snap('3-drawing');
+  if (process.platform === 'win32') {
+    const seenByPerson = await visibleParts(file);
+    console.log(`  a person sees: bar ${(seenByPerson.bar * 100).toFixed(0)}%, ${seenByPerson.drawn} pixels of drawing`);
+    assert.ok(seenByPerson.bar > 0.4, 'the bar is not on the screen');
+    assert.ok(seenByPerson.drawn > 300, 'the drawing is not on the screen');
+  }
 });
 await only('asks before something risky, and "Don’t allow" stops it', async () => {
   await ask('Clear the note', [['keys', { combo: 'ctrl+a', confirm: 'Delete everything in this note' }]], (b) => (assert.match(lastText(b), /said no/), 'OK, I left it.'));

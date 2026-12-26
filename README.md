@@ -8,11 +8,11 @@ Swoop is a free, open-source desktop agent. It looks at your screen, then clicks
 
 Swoop is an independent project. It is not made by or connected to OpenAI, Anthropic or Google, and shares no code or artwork with their apps.
 
-> **Early version.** Read [What is not proven yet](#what-is-not-proven-yet) before relying on it.
+> **Early version.** Read [what is not proven yet](#what-is-tested-and-what-is-not-proven-yet) before relying on it.
 
 ## Start
 
-1. Run `Swoop-Setup-0.1.0.exe`. The installer is not signed yet, so Windows may show a blue warning. Choose **More info**, then **Run anyway**.
+1. Run `Swoop-Setup-0.1.0.exe`. You can get the newest one from the latest green run under **Actions**, at the bottom of its page (you need to be signed in to GitHub). The installer is not signed yet, so Windows may show a blue warning. Choose **More info**, then **Run anyway**.
 2. In Settings, pick an AI and paste your API key. With Ollama or LM Studio on your own PC you need no key.
 3. For voice, choose **Download voice** once (250 MB). It works offline after that. English only for now.
 4. Press **Ctrl + Shift + Space** and say or type what you want.
@@ -41,9 +41,18 @@ While Swoop works on a request, it sends pictures of your screen, a list of the 
 
 Your voice is turned into text on your PC. Sound is never sent or saved. API keys are locked with your Windows account. There is no tracking.
 
-## What is not proven yet
+## What is tested, and what is not proven yet
 
-- Reading buttons by name has not been confirmed on real Windows. If it fails, Swoop falls back to clicking what it sees in the picture.
+Every change is tested on a real Windows machine, with the installed app and a pretend AI: opening programs, typing, pressing menus and buttons by name, spotting password fields, asking for approval, stopping, drawing, and doing what a recorded voice says.
+
+Not proven yet:
+
+- How well each real AI model does, and how fast it feels.
+- A real microphone, different accents and noisy rooms.
+- Display scaling such as 125% or 150%, and more than one monitor.
+
+Known limits:
+
 - Windows run as administrator cannot be controlled. Windows blocks it, and Swoop tells you.
 - Games and some full-screen apps ignore this kind of input.
 - Protected video shows as black in its pictures.
